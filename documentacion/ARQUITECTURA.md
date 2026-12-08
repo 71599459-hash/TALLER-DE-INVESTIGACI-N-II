@@ -8,7 +8,7 @@ La aplicación mantiene tres áreas de responsabilidad:
 | --- | --- | --- |
 | Interfaz | `public/index.html`, `public/styles.css`, `public/app.js`, `public/admin.js`, `public/attempts-view.js`, `public/plural.js` | Pantallas para estudiantes, docentes y administración |
 | Cliente sin conexión | `public/db.js`, `public/sw.js`, `public/session.js` | IndexedDB, caché de la aplicación y sesiones en el navegador |
-| Servidor y datos | `server/index.mjs`, `server/access.mjs`, `server/seed.mjs` | API REST, validación, permisos, cursos, SQLite y datos de demostración |
+| Servidor y datos | `server/index.mjs`, `server/access.mjs`, `server/seed.mjs`, `server/demo-accounts.mjs`, `server/rotate-demo.mjs` | API REST, validación, permisos, cursos, SQLite y datos de demostración |
 
 El navegador se comunica con Node.js mediante las rutas `/api/`. El servidor es el único componente que accede directamente a SQLite. Los usuarios no necesitan instalar DB Browser para usar AulaRaíz.
 

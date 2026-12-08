@@ -1,5 +1,5 @@
 import * as db from './db.js';
-import { selectDemoUser } from './login-demo.js';
+import { fetchDemoAccounts, selectDemoUser } from './login-demo.js';
 import { countLabel, savedProgress, shownAttempts } from './plural.js';
 import {
   ALL_QUIZZES,
@@ -529,11 +529,18 @@ document.addEventListener('click', async (event) => {
     }
     if (action === 'demo-student' || action === 'demo-teacher') {
       const role = action === 'demo-teacher' ? 'teacher' : 'student';
-      if (selectDemoUser(document.querySelector('#login-form'), role)) {
+      const error = document.querySelector('#login-error');
+      let accounts;
+      try {
+        accounts = await fetchDemoAccounts();
+      } catch {
+        if (error) error.textContent = 'Las cuentas de demostración necesitan conexión al servidor.';
+        return;
+      }
+      if (selectDemoUser(document.querySelector('#login-form'), role, accounts)) {
         document.querySelectorAll('[data-demo-role]').forEach((option) => {
           option.setAttribute('aria-pressed', String(option.dataset.demoRole === role));
         });
-        const error = document.querySelector('#login-error');
         if (error) error.textContent = '';
       }
     }
