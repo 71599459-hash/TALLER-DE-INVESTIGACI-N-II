@@ -98,6 +98,34 @@ async function noOverflow(label) {
   );
   mark(`Sin desbordamiento ${label}`, `${dimensions.width}px`);
 }
+async function touchTargets(label) {
+  // WCAG 2.2 SC 2.5.8: visible interactive controls measure at least 24x24 CSS px.
+  // Inline links inside running text are exempt, as the criterion allows.
+  const small = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        'button, a[href], input:not([type="hidden"]), select, textarea, summary, [role="button"]'
+      )
+    ]
+      .filter((el) => {
+        if (el.matches('p a, li a')) return false;
+        const r = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const shown = r.width > 0 && r.height > 0 && style.visibility !== 'hidden';
+        return shown && r.right > 0 && r.left < innerWidth && (r.width < 24 || r.height < 24);
+      })
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        const name = el.id ? `#${el.id}` : el.className ? `.${String(el.className).split(' ')[0]}` : '';
+        const text = (el.getAttribute('aria-label') || el.textContent || el.name || '')
+          .trim()
+          .slice(0, 30);
+        return `${el.tagName.toLowerCase()}${name} "${text}" ${Math.round(r.width)}x${Math.round(r.height)}`;
+      })
+  );
+  assert.deepEqual(small, [], `${label}: controles menores a 24x24 px`);
+  mark(`Área táctil mínima ${label}`, '24×24 px (WCAG 2.2 2.5.8)');
+}
 try {
   await page.goto(base);
   await page.locator('#login-form').waitFor();
@@ -330,6 +358,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await noOverflow('docente móvil');
+  await touchTargets('docente móvil');
   await page.screenshot({
     path: resolve(evidenceDir, '05-teacher-mobile.png'),
     fullPage: true,
@@ -344,6 +373,7 @@ try {
     animations: 'disabled'
   });
   await noOverflow('acceso móvil');
+  await touchTargets('acceso móvil');
   await login();
   await page.locator('h1').filter({ hasText: 'Hola' }).waitFor();
   await poll(async () =>
@@ -358,6 +388,7 @@ try {
     style: '#toast{visibility:hidden!important}'
   });
   await noOverflow('inicio móvil');
+  await touchTargets('inicio móvil');
   const pack = (await local('downloads')).find(
     (item) => item.userId === studentSession.user.id && item.course.id === 'ciencias'
   );
@@ -414,6 +445,17 @@ try {
     'Actualización automática de materiales',
     'Lectura y video nuevos disponibles en la unidad tras actualización y desconexión'
   );
+  await page.locator('[data-action="close-modal"]').click();
+  await touchTargets('curso móvil');
+  await page.locator('[data-action="quiz"]').first().click();
+  await page.locator('#attempt-form').waitFor();
+  await touchTargets('cuestionario móvil');
+  await page.screenshot({
+    path: resolve(evidenceDir, '09-quiz-mobile.png'),
+    fullPage: false,
+    animations: 'disabled',
+    style: '#toast{visibility:hidden!important}'
+  });
   assert.deepEqual(pageErrors, [], 'No debe haber excepciones JavaScript en navegador');
   mark('Sin excepciones JavaScript de navegador');
 } catch (error) {
