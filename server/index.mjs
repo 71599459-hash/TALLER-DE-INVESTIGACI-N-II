@@ -8,6 +8,7 @@ import { resolve, dirname, extname, basename, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { networkInterfaces } from 'node:os';
 import { seed } from './seed.mjs';
+import { demoCredentials } from './demo-accounts.mjs';
 import {
   AccountError,
   migrateAccounts,
@@ -261,6 +262,8 @@ export function createApp(options = {}) {
           serverId,
           serverTime: new Date().toISOString()
         });
+      if (path === '/api/demo-accounts' && method === 'GET')
+        return json(res, 200, demoCredentials(dataDir));
       if (path === '/api/login' && method === 'POST') {
         const address = req.socket.remoteAddress || 'unknown';
         const blocked = failures.get(address);

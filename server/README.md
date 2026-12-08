@@ -15,6 +15,8 @@ Variables opcionales: `PORT`, `AULARAIZ_DATA_DIR`, `HTTPS_CERT` y `HTTPS_KEY`. S
 | Estudiante | alumno@aularaiz.local | Alumno2026! |
 | Docente | docente@aularaiz.local | Docente2026! |
 
+Estas son las contraseñas iniciales de la semilla. Una instalación publicada debe rotarlas con `npm run demo:rotar` (en un contenedor: `podman exec aularaiz-app node server/rotate-demo.mjs`). El comando asigna una contraseña aleatoria a cada cuenta de demostración, cierra sus sesiones abiertas y guarda las nuevas credenciales en `data/demo-accounts.json` (permisos 600). Los botones **Cuenta alumno** y **Cuenta docente** de la pantalla de ingreso las obtienen de `GET /api/demo-accounts`, así que siguen funcionando sin publicar una nueva versión. Repite el comando cada vez que quieras invalidar las contraseñas anteriores.
+
 Son cuentas para la exposición académica. El nombre de la estudiante es ficticio. El módulo de administración ya está disponible; las cuentas de ejemplo no deben usarse con datos reales. Antes de una implementación institucional se requiere una revisión de seguridad y configuración de HTTPS.
 
 ## Contratos
@@ -24,6 +26,7 @@ Las rutas protegidas usan `Authorization: Bearer TOKEN`. El inicio de sesión de
 | Método y ruta | Uso |
 | --- | --- |
 | GET /api/health | Disponibilidad y versión del servidor |
+| GET /api/demo-accounts | Credenciales vigentes de las cuentas de demostración para los accesos rápidos (sin autenticación) |
 | POST /api/login | Correo y contraseña; devuelve token, usuario y vencimiento |
 | POST /api/logout | Revoca la sesión actual |
 | GET /api/bootstrap | Cursos, materiales, cuestionarios, intentos y avance del usuario |
