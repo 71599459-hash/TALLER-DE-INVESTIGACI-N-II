@@ -1380,8 +1380,8 @@ textarea.form-input {
 }
 .option input {
   accent-color: #688d4c;
-  width: 15px;
-  height: 15px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   flex-shrink: 0;
 }
@@ -2770,6 +2770,8 @@ td strong {
 .install-button {
   font-size: 10px;
   min-height: 32px;
+  min-width: 32px;
+  justify-content: center;
   padding: 8px 0;
 }
 .connection-pill.is-offline {
