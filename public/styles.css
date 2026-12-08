@@ -3338,13 +3338,15 @@ body {
 }
 .admin-users td {
   vertical-align: middle;
+  color: #5a6b4e;
   border-bottom-color: #d9e3cf;
 }
+/* Row colors: zebra 1.13:1 against white; row text stays at or above 4.5:1 on white, zebra and hover. */
 .admin-users tbody tr:nth-child(even) td {
-  background: #f8faf5;
+  background: #edf3e6;
 }
 .admin-users tbody tr:hover td {
-  background: #eef5e6;
+  background: #e3eed8;
 }
 .admin-row-actions {
   display: flex;

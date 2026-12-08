@@ -100,7 +100,7 @@ async function noOverflow(label) {
 }
 async function touchTargets(label) {
   // WCAG 2.2 SC 2.5.8: visible interactive controls measure at least 24x24 CSS px.
-  // Inline links inside running text are exempt, as the criterion allows.
+  // Links inside running text (paragraphs) are exempt, as the criterion allows.
   const small = await page.evaluate(() =>
     [
       ...document.querySelectorAll(
@@ -108,7 +108,7 @@ async function touchTargets(label) {
       )
     ]
       .filter((el) => {
-        if (el.matches('p a, li a')) return false;
+        if (el.matches('p a')) return false;
         const r = el.getBoundingClientRect();
         const style = getComputedStyle(el);
         const shown = r.width > 0 && r.height > 0 && style.visibility !== 'hidden';
@@ -445,7 +445,8 @@ try {
     'Actualización automática de materiales',
     'Lectura y video nuevos disponibles en la unidad tras actualización y desconexión'
   );
-  await page.locator('[data-action="close-modal"]').click();
+  await page.getByRole('dialog').locator('[data-action="close-modal"]').first().click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await touchTargets('curso móvil');
   await page.locator('[data-action="quiz"]').first().click();
   await page.locator('#attempt-form').waitFor();
