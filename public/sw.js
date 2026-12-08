@@ -1,4 +1,4 @@
-const CACHE = 'aularaiz-shell-v12';
+const CACHE = 'aularaiz-shell-v13';
 const SHELL = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const SHELL = [
   '/app.js',
   '/login-demo.js',
   '/attempts-view.js',
+  '/plural.js',
   '/admin.js',
   '/db.js',
   '/session.js',

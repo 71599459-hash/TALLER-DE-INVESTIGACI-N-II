@@ -1,3 +1,4 @@
+import { accountsSummary } from './plural.js';
 export function adminView({ state, header, icon, esc }) {
   const users = state.adminUsers || [];
   const students = users.filter((user) => user.role === 'student');
@@ -36,7 +37,7 @@ export function adminView({ state, header, icon, esc }) {
         </form>
       </section>
       <section class="panel admin-list">
-        <div class="admin-list-title"><div><h2>Usuarios registrados</h2><p class="subtitle">${users.length} cuentas, incluidas ${admins.length} de administración.</p></div><button type="button" class="button button-secondary" data-action="admin-reload">${icon('sync')} Actualizar</button></div>
+        <div class="admin-list-title"><div><h2>Usuarios registrados</h2><p class="subtitle">${accountsSummary(users.length, admins.length)}</p></div><button type="button" class="button button-secondary" data-action="admin-reload">${icon('sync')} Actualizar</button></div>
         <div class="form-field"><label for="admin-search">Buscar por nombre, correo o perfil</label><input id="admin-search" type="search" placeholder="Buscar usuario…" autocomplete="off"></div>
         <div class="table-wrap">
           <table class="admin-users">
