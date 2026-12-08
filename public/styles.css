@@ -1586,6 +1586,9 @@ td {
 tr:last-child td {
   border-bottom: 0;
 }
+.block {
+  display: block;
+}
 td strong {
   font-size: 11px;
   font-weight: 600;
@@ -3335,6 +3338,13 @@ body {
 }
 .admin-users td {
   vertical-align: middle;
+  border-bottom-color: #d9e3cf;
+}
+.admin-users tbody tr:nth-child(even) td {
+  background: #f8faf5;
+}
+.admin-users tbody tr:hover td {
+  background: #eef5e6;
 }
 .admin-row-actions {
   display: flex;
