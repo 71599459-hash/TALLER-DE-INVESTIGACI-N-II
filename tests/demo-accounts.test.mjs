@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, rmSync, statSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, statSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { createApp } from '../server/index.mjs';
@@ -82,4 +83,56 @@ test('rotar usa el correo vigente de la cuenta demo y falla si falta una cuenta'
   assert.equal(rotateDemoPasswords(app.db, dir).student.email, 'alumna@colegio.test');
   app.db.prepare("DELETE FROM users WHERE id='docente-demo'").run();
   assert.throws(() => rotateDemoPasswords(app.db, dir), /docente-demo/);
+});
+
+test('un archivo corrupto o con claves extra no expone más que las cuentas demo', async (t) => {
+  const { dir, base } = await startApp(t);
+  const file = resolve(dir, 'demo-accounts.json');
+  writeFileSync(file, '{corrupto');
+  const corrupt = await fetch(base + '/api/demo-accounts');
+  assert.equal(corrupt.status, 200);
+  assert.equal((await corrupt.json()).student.email, 'alumno@aularaiz.local');
+  writeFileSync(
+    file,
+    JSON.stringify({
+      student: { email: 'a@b.test', password: 'clave-larga-1', extra: 'x' },
+      teacher: { email: 'c@d.test', password: 'clave-larga-2' },
+      admin: { email: 'admin@x.test', password: 'secreta' }
+    })
+  );
+  assert.deepEqual(await (await fetch(base + '/api/demo-accounts')).json(), {
+    student: { email: 'a@b.test', password: 'clave-larga-1' },
+    teacher: { email: 'c@d.test', password: 'clave-larga-2' }
+  });
+});
+
+test('una rotación fallida no deja el archivo temporal ni cambia las claves', async (t) => {
+  const { app, dir } = await startApp(t);
+  const before = app.db.prepare("SELECT password_hash FROM users WHERE id='alumno-demo'").get();
+  app.db.exec(
+    "CREATE TRIGGER block_update BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT, 'bloqueado'); END"
+  );
+  assert.throws(() => rotateDemoPasswords(app.db, dir), /bloqueado/);
+  assert.equal(existsSync(resolve(dir, 'demo-accounts.json.tmp')), false);
+  assert.equal(existsSync(resolve(dir, 'demo-accounts.json')), false);
+  assert.deepEqual(
+    app.db.prepare("SELECT password_hash FROM users WHERE id='alumno-demo'").get(),
+    before
+  );
+});
+
+test('el comando se niega a crear una base nueva si el directorio de datos no tiene base', () => {
+  const dir = mkdtempSync(resolve(tmpdir(), 'aularaiz-demo-empty-'));
+  try {
+    const result = spawnSync(process.execPath, ['server/rotate-demo.mjs'], {
+      cwd: resolve(import.meta.dirname, '..'),
+      env: { ...process.env, AULARAIZ_DATA_DIR: dir },
+      encoding: 'utf8'
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /No existe la base de datos/);
+    assert.equal(existsSync(resolve(dir, 'aularaiz.sqlite')), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

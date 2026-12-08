@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { passwordHash } from './seed.mjs';
 
@@ -15,10 +15,23 @@ const SEED_CREDENTIALS = Object.freeze({
 const credentialsFile = (dataDir) => resolve(dataDir, 'demo-accounts.json');
 
 // Credentials offered by the login quick access: the last rotation, or the seed ones.
+// Only the student and teacher email/password are returned; a missing or
+// unreadable file falls back to the seed credentials.
 export function demoCredentials(dataDir) {
   const file = credentialsFile(dataDir);
-  if (!existsSync(file)) return SEED_CREDENTIALS;
-  return JSON.parse(readFileSync(file, 'utf8'));
+  let stored;
+  try {
+    stored = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+  } catch {
+    stored = null;
+  }
+  const result = {};
+  for (const role of Object.keys(DEMO_IDS)) {
+    const entry = stored?.[role];
+    const valid = typeof entry?.email === 'string' && typeof entry?.password === 'string';
+    result[role] = valid ? { email: entry.email, password: entry.password } : SEED_CREDENTIALS[role];
+  }
+  return result;
 }
 
 // Sets a new random password for each demo account, revokes its sessions and
@@ -31,8 +44,10 @@ export function rotateDemoPasswords(db, dataDir) {
     rotated[role] = { email: user.email, password: randomBytes(12).toString('base64url') };
   }
 
-  // The file is written first and published after the commit, so a failure
-  // never leaves the quick access offering passwords the database rejects.
+  // The file is written first and published right after the commit: a failed
+  // database update never publishes passwords the database rejects. Only a
+  // failed rename after the commit could leave the quick access out of date;
+  // running the command again fixes it.
   const file = credentialsFile(dataDir);
   writeFileSync(`${file}.tmp`, `${JSON.stringify(rotated, null, 2)}\n`, { mode: 0o600 });
   db.exec('BEGIN');
@@ -47,6 +62,7 @@ export function rotateDemoPasswords(db, dataDir) {
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
+    rmSync(`${file}.tmp`, { force: true });
     throw error;
   }
   renameSync(`${file}.tmp`, file);
